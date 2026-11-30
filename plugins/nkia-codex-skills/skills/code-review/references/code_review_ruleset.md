@@ -400,7 +400,7 @@ catch (ResourceNotFoundException e) {
 
 **전체 판정:** ❌ FAIL · 수정 필요
 
-- 리뷰 기준: `{head SHA}` · `{YYYY-MM-DD HH:mm KST}`
+- 리뷰 기준: head `{head SHA}` · base `{base 브랜치}@{base SHA}` · focus `{all 또는 지정값}` · `{YYYY-MM-DD HH:mm KST}`
 - 차단 사유: 없음
 - 남은 지적은 상세 리뷰에 제목 왼쪽 중요도 이모지와 위치·영향·조치로 작성한다.
 ````
@@ -427,7 +427,7 @@ catch (ResourceNotFoundException e) {
 
 **전체 판정:** ✅ PASS
 
-- 리뷰 기준: `{head SHA}` · `{YYYY-MM-DD HH:mm KST}`
+- 리뷰 기준: head `{head SHA}` · base `{base 브랜치}@{base SHA}` · focus `{all 또는 지정값}` · `{YYYY-MM-DD HH:mm KST}`
 - 남은 지적: Critical 0, Warning 0
 - 차단 사유: 없음
 - 수동 병합 필요

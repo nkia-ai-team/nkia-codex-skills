@@ -458,7 +458,7 @@ catch (ResourceNotFoundException e) {
 | PR/MR 메타데이터 | ✅ | 조회 완료 |
 | 전체 커밋 | ✅ | `{commit_count}`개 커밋 확인 |
 | 변경 파일 | ✅ | `{file_count}`개 파일 확인 |
-| base-to-head diff | ✅ | 전체 diff 검토 |
+| base-to-head diff | ✅ | 전체 diff 확인 · 범위 `{전체 또는 증분 last..head (N개 파일)}` · 강도 `{Quick/Standard/Deep}` |
 | 대용량/누락 diff | ✅ | 해당 없음 또는 별도 조회 완료 |
 
 ## 상세 리뷰

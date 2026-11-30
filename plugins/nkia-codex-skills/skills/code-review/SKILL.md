@@ -71,6 +71,8 @@ $code-review <PR/MR URL>
 | `--focus performance` | 성능 이슈만 집중 리뷰 |
 | `--focus quality` | 코드 품질만 집중 리뷰 |
 | `--focus all` | 전체 리뷰 (기본값) |
+| `--depth quick\|standard\|deep` | 리뷰 강도 지정. 생략하면 Step 3.6 기준으로 자동 결정 |
+| `--full` | 재리뷰에서도 증분 대신 전체 리뷰 |
 
 ---
 
@@ -114,6 +116,56 @@ Before writing any approval verdict:
 
 If complete PR/MR data cannot be fetched, verdict must be `blocked`; do not approve.
 
+### Step 3.6: Decide Review Scope and Depth
+
+Step 3에서 전체 데이터를 조회한 뒤 깊게 읽을 범위와 리뷰 강도를 정한다. 범위와 강도는 **읽는 깊이만** 바꾼다. 판정 대상, 브랜치·커밋 검증, Diff 완전성, 댓글 템플릿은 항상 전체 PR/MR(base → head) 기준이다.
+
+**1) 재리뷰 범위 — 증분 재리뷰**
+
+기존 `# MR 코드 리뷰 결과` 댓글의 `리뷰 기준` head SHA를 `last_sha`로 읽는다.
+
+| 상황 | 범위 |
+|---|---|
+| 기존 리뷰 댓글 없음 | 전체 리뷰 |
+| `last_sha` = 현재 head, base 동일, 재리뷰 요청 없음 | 코드 리뷰를 건너뛰고 기존 판정을 보고한다. 히스토리 행을 새로 만들지 않는다. PR/MR 제목·본문만 바뀌었으면 메타데이터 검토(ruleset §4)만 다시 하고 해당 섹션을 갱신한다 |
+| `last_sha`가 현재 head의 조상 | 증분 리뷰 |
+| force push·rebase로 `last_sha`가 조상이 아님, `last_sha`를 읽을 수 없음, base 브랜치 변경, 이전 판정이 `검토 차단`, `--full` 지정 | 전체 리뷰 |
+
+조상 여부는 로컬 `git merge-base --is-ancestor {last_sha} {head}`, GitHub `gh api repos/{owner}/{repo}/compare/{last_sha}...{head}`의 `status`가 `ahead`, GitLab `repository/compare?from={last_sha}&to={head}`로 확인한다. 확인하지 못하면 전체 리뷰로 한다.
+
+증분 리뷰 방법:
+
+- `last_sha..head` 변경 파일 중 전체 PR/MR diff에도 있는 파일만 증분 대상으로 삼는다. base를 병합해 들어온 다른 작업의 변경은 제외하고, 병합 충돌을 해결한 부분은 포함한다.
+- 증분 대상 파일은 Step 6 체크리스트 전체로 다시 읽는다. 바뀐 함수·타입·설정 키의 호출부가 다른 파일에 있으면 그 파일도 함께 읽는다.
+- 증분 밖 파일은 이전 리뷰 항목을 유지한다(Step 8 병합 규칙). 이전 🔴/🟡 지적이 있던 파일은 증분 밖이어도 해소 여부를 확인한다.
+- 전체 diff를 한 번 훑어 증분 변경이 증분 밖 코드의 가정(시그니처·타입·계약·설정)을 깨는지 확인한다.
+- 이전 SHA의 PASS를 현재 SHA의 PASS로 옮기지 않는다. 증분 리뷰도 현재 head에 대한 새 리뷰이며 히스토리에 새 행을 남긴다.
+
+**2) 리뷰 강도**
+
+크기는 이번에 깊게 읽는 범위(전체 또는 증분)의 diff로 센다. lock 파일, 생성 산출물(`*.generated.*`, `dist/`, 스냅샷), vendored 코드는 줄 수에서 뺀다.
+
+| 강도 | 조건 | 수행 |
+|---|---|---|
+| Quick | 변경 100줄 이하, 파일 5개 이하, 위험 경로 없음 | 단일 패스로 체크리스트 전체 적용 |
+| Standard | Quick·Deep에 해당하지 않음 | 단일 패스 + 바뀐 함수의 호출부 확인 + 🔴/🟡 후보 자기 반증 |
+| Deep | 변경 800줄 초과, 파일 30개 초과, 또는 위험 경로 포함 | 관점별 병렬 리뷰 + 지적별 독립 반증 |
+
+위험 경로: 인증·인가·세션·비밀값 처리, DB 스키마·마이그레이션·DDL, 삭제·결제처럼 되돌릴 수 없는 동작, 동시성·락, 배포·설치·CI 설정, `SKILL.md`·`references/*.md` 같은 에이전트 지시문.
+
+`--depth quick|standard|deep`이 주어지면 따른다. 위험 경로가 있으면 `quick` 지정은 `standard`로 올린다.
+
+**Standard 자기 반증:** 🔴/🟡 후보마다 그 지적이 틀릴 근거(이미 처리하는 코드, 도달할 수 없는 경로, diff 오독)를 한 번 찾는다. 근거가 나오면 버린다.
+
+**Deep 절차:**
+
+1. 관점을 넷으로 나눈다: 정확성·회귀 / 보안 / 성능·자원 / 테스트·오류 처리·규약. 실행 환경이 하위 에이전트를 지원하면 관점마다 하나씩 병렬로 실행하고, 지원하지 않으면 관점별 순차 패스로 한다. 각 리뷰어에게는 diff, 관련 파일 경로, 해당 체크리스트 절만 준다.
+2. 리뷰어들이 낸 🔴/🟡 후보를 같은 위치·같은 원인 기준으로 합친다.
+3. 후보마다 독립 반증을 한다. 그 후보를 내지 않은 리뷰어(또는 별도 패스)가 코드에서 반증 근거를 찾는다. 반증되면 버리고, 반증에 실패해 실패 시나리오(입력·상태 → 잘못된 결과)를 구체적으로 쓸 수 있는 후보만 남긴다.
+4. 남은 지적에 기존 Confidence 80 게시 기준과 자동 수정 분류를 그대로 적용한다. 🔵 Info 후보는 반증을 생략한다.
+
+정한 범위와 강도는 Diff 완전성 표의 `base-to-head diff` 행 비고에 적는다.
+
 ### Step 4+5+6: Validate Branch / Validate Commits / Code Review (병렬)
 
 **Step 3 완료 후, 아래 3개 작업은 서로 의존성이 없으므로 병렬로 실행합니다.**
@@ -142,7 +194,7 @@ For `lucida-next`, reject commit subjects that start with a Linear ID. Linear ID
 
 **6) Perform Code Review**
 
-**CRITICAL: 전체 MR diff (base → head)를 리뷰합니다. 개별 커밋 diff가 아닙니다.**
+**CRITICAL: 판정은 전체 MR diff (base → head) 기준입니다. 개별 커밋 diff만 보고 판정하지 않습니다. 깊게 읽는 범위(전체·증분)와 강도(Quick·Standard·Deep)는 Step 3.6을 따릅니다.**
 
 변경 파일은 diff만 보지 말고 관련 전체 파일과 호출부를 읽습니다. 의도가 불명확할 때만 `git blame`과 이전 PR/MR 맥락을 추가 확인합니다. 이번 diff에서 바뀌지 않은 선행 문제는 finding에서 제외합니다.
 

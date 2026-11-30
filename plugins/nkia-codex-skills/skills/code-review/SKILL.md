@@ -123,7 +123,7 @@ Step 3에서 전체 데이터를 조회한 뒤 깊게 읽을 범위와 리뷰 �
 **0) 신뢰할 수 있는 이전 리뷰 읽기**
 
 - 현재 CLI 인증 계정(GitHub `gh api user --jq .login`, GitLab `glab api user`의 `username`)이 작성한 `# MR 코드 리뷰 결과` 댓글만 이전 리뷰로 읽는다. 다른 계정이 쓴 같은 제목의 댓글은 내용과 관계없이 무시한다. 작성자를 확인할 수 없으면 이전 리뷰가 없는 것으로 본다.
-- 그 댓글의 `리뷰 기준` 줄에서 `last_sha`(head), 이전 base 브랜치·base SHA, 이전 focus를 읽는다. 하나라도 없으면 해당 조건은 "읽을 수 없음"이다(이 형식 이전의 댓글 포함).
+- 그 댓글의 `리뷰 기준` 줄에서 `last_sha`(head), 이전 base 브랜치·base SHA, 이전 focus를 읽는다. base SHA는 base 브랜치 끝이 아니라 PR/MR diff의 기준 커밋(merge-base)이다: GitHub `gh api repos/{owner}/{repo}/compare/{base 브랜치}...{head} --jq .merge_base_commit.sha`, GitLab MR의 `diff_refs.base_sha`. 하나라도 없으면 해당 조건은 "읽을 수 없음"이다(이 형식 이전의 댓글 포함).
 - Step 8은 같은 기준으로 고른 댓글을 갱신한다. 해당 계정의 댓글이 없으면 새로 만든다.
 
 **1) 재리뷰 범위 — 증분 재리뷰**
@@ -183,7 +183,7 @@ Step 3에서 전체 데이터를 조회한 뒤 깊게 읽을 범위와 리뷰 �
 5. 후보마다 독립 반증을 한다. 그 후보를 내지 않은 리뷰어(또는 별도 패스)가 코드에서 반증 근거를 찾는다. 반증 단계도 3번 제약을 따른다. 반증되면 버리고, 반증에 실패해 실패 시나리오(입력·상태 → 잘못된 결과)를 구체적으로 쓸 수 있는 후보만 남긴다.
 6. 남은 지적에 기존 Confidence 80 게시 기준과 자동 수정 분류를 그대로 적용한다. 🔵 Info 후보는 반증을 생략한다.
 
-base 브랜치·base SHA·focus는 FAIL·PASS 템플릿 모두에 있는 `리뷰 기준` 줄에 적고, 정한 범위·강도는 Diff 완전성 표의 `base-to-head diff` 행 비고에 적는다.
+base 브랜치·base SHA·focus는 `리뷰 기준` 줄(code-review의 FAIL·PASS 템플릿과 submit 리뷰 댓글 템플릿 모두)에 적고, 정한 범위·강도는 Diff 완전성 표의 `base-to-head diff` 행 비고에 적는다.
 
 ### Step 4+5+6: Validate Branch / Validate Commits / Code Review (병렬)
 

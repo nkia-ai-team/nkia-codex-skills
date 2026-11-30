@@ -121,16 +121,18 @@ Pagination Strategy:
 
 **GitHub:**
 ```bash
-# PR 코멘트 목록에서 리뷰 코멘트 검색 (comment_id 추출)
-gh api repos/{owner}/{repo}/issues/{number}/comments \
-  --jq '.[] | select(.body | startswith("# MR 코드 리뷰 결과")) | {id, body}'
+# 현재 인증 계정이 쓴 리뷰 코멘트만 검색 (comment_id 추출)
+ME=$(gh api user --jq .login)
+gh api repos/{owner}/{repo}/issues/{number}/comments --paginate \
+  --jq ".[] | select(.user.login == \"$ME\" and (.body | startswith(\"# MR 코드 리뷰 결과\"))) | {id, user: .user.login, body}"
 ```
 
 **GitLab:**
 ```bash
-# MR notes에서 리뷰 코멘트 검색 (note_id 추출)
-GITLAB_HOST={hostname} glab api "/projects/{project_id}/merge_requests/{mr_number}/notes?per_page=100" \
-  --jq '.[] | select(.body | startswith("# MR 코드 리뷰 결과")) | {id, body}'
+# 현재 인증 계정이 쓴 리뷰 note만 검색 (note_id 추출)
+ME=$(GITLAB_HOST={hostname} glab api user --jq .username)
+GITLAB_HOST={hostname} glab api --paginate "/projects/{project_id}/merge_requests/{mr_number}/notes?per_page=100" \
+  --jq ".[] | select(.author.username == \"$ME\" and (.body | startswith(\"# MR 코드 리뷰 결과\"))) | {id, user: .author.username, body}"
 ```
 
 ### 3.2 기존 코멘트 업데이트

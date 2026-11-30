@@ -93,7 +93,7 @@
 
 [이 변경을 target branch에 합칠 때의 핵심 판단을 한 문장으로 작성]
 
-- 리뷰 기준: `[head SHA]` · [YYYY-MM-DD HH:mm KST]
+- 리뷰 기준: head `[head SHA]` · base `[base 브랜치]@[base SHA]` · focus `[all 또는 지정값]` · [YYYY-MM-DD HH:mm KST]
 - Linear 검증: ✅ PASS · `[validated SHA]`
 - 병합 상태: [충돌 없음 | 충돌 있음 | 확인 불가]
 - 차단 사유: [없음 또는 원인·필요 조치]
@@ -109,7 +109,7 @@
 |---|---|---|
 | 브랜치명 | ✅ PASS/❌ FAIL | [규칙 일치 여부] |
 | 커밋 메시지 | ✅ PASS/❌ FAIL | [전체 커밋 검토 결과] |
-| 전체 변경 검토 | ✅ PASS/❌ FAIL | [base부터 head까지 모든 커밋·파일·대용량 patch 확인 여부] |
+| 전체 변경 검토 | ✅ PASS/❌ FAIL | [base부터 head까지 모든 커밋·파일·대용량 patch 확인 여부] · 범위 [전체 또는 증분 last..head (N개 파일)] · 강도 [Quick/Standard/Deep] |
 | Linear Scope | ✅ PASS/❌ FAIL/➖ N/A | [이슈 범위 포함 여부와 범위 밖 변경] |
 | 코드 품질 | ✅ PASS/❌ FAIL | [결함·오류 처리·구조 일관성·유지보수성] |
 | 보안 | ✅ PASS/❌ FAIL | [취약점·권한·민감정보 판단] |

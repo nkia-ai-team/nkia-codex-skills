@@ -400,7 +400,7 @@ catch (ResourceNotFoundException e) {
 
 **전체 판정:** ❌ FAIL · 수정 필요
 
-- 리뷰 기준: `{head SHA}` · `{YYYY-MM-DD HH:mm KST}`
+- 리뷰 기준: head `{head SHA}` · base `{base 브랜치}@{base SHA}` · focus `{all 또는 지정값}` · `{YYYY-MM-DD HH:mm KST}`
 - 차단 사유: 없음
 - 남은 지적은 상세 리뷰에 제목 왼쪽 중요도 이모지와 위치·영향·조치로 작성한다.
 ````
@@ -427,7 +427,7 @@ catch (ResourceNotFoundException e) {
 
 **전체 판정:** ✅ PASS
 
-- 리뷰 기준: `{head SHA}` · `{YYYY-MM-DD HH:mm KST}`
+- 리뷰 기준: head `{head SHA}` · base `{base 브랜치}@{base SHA}` · focus `{all 또는 지정값}` · `{YYYY-MM-DD HH:mm KST}`
 - 남은 지적: Critical 0, Warning 0
 - 차단 사유: 없음
 - 수동 병합 필요
@@ -458,7 +458,7 @@ catch (ResourceNotFoundException e) {
 | PR/MR 메타데이터 | ✅ | 조회 완료 |
 | 전체 커밋 | ✅ | `{commit_count}`개 커밋 확인 |
 | 변경 파일 | ✅ | `{file_count}`개 파일 확인 |
-| base-to-head diff | ✅ | 전체 diff 검토 |
+| base-to-head diff | ✅ | 전체 diff 확인 · 범위 `{전체 또는 증분 last..head (N개 파일)}` · 강도 `{Quick/Standard/Deep}` |
 | 대용량/누락 diff | ✅ | 해당 없음 또는 별도 조회 완료 |
 
 ## 상세 리뷰
@@ -487,7 +487,7 @@ catch (ResourceNotFoundException e) {
 - Warning 이상(🔴 Critical·🟡 Warning) 지적이 1건이라도 남으면 사유·분류와 관계없이 PASS로 판정하지 않는다. `autofix-safe`가 남으면 `❌ FAIL · 수정 필요`, `manual-required`·`owner-decision`만 남으면 `❌ FAIL (⚠️ 검토 차단)`이다. 🔵 Info·🟢 Praise만 남은 경우에만 PASS가 가능하다. 상세 지적은 제목 왼쪽에 중요도 이모지(🔴 Critical·🟡 Warning·🔵 Info·🟢 Praise 잘한 점)를 붙여 `### 🟡 [지적 내용]`처럼 쓰고, 제목 뒤에 `— 후속 확인` 같은 꼬리말을 붙이지 않는다. 본문에는 위치·이유·영향·조치만 쓰고 판정·중요도 줄은 쓰지 않는다. 자동 수정 분류(`autofix-safe`·`manual-required`·`owner-decision`)는 판정 산정에만 쓰고 본문에 적지 않는다.
 - **FAIL · 수정 필요**: 수정할 Critical/Warning 또는 품질·보안·성능·테스트 문제가 남아 있다. 각 지적의 `autofix-safe`만 자동 수정하며 `manual-required`·`owner-decision`은 사용자 판단을 요청한다. Info만으로 자동 수정을 시작하지 않는다.
 - **FAIL · 검토 차단**: 인증·diff 누락·필수 자료 부족 등으로 판단할 수 없다. 사유와 필요한 조치를 적고 자동 수정을 시작하지 않는다.
-- 판정이 없거나 여러 현재 판정이 충돌하거나, PASS인데 수정할 지적이 남아 있으면 통과로 추정하지 않는다. 댓글 후보가 여러 개이거나 SHA가 다를 때도 멈추고 확인·재리뷰한다.
+- 판정이 없거나 여러 현재 판정이 충돌하거나, PASS인데 수정할 지적이 남아 있으면 통과로 추정하지 않는다. 댓글 후보는 code-review Step 3.6의 0 기준(현재 CLI 인증 계정이 작성)으로 고른 댓글만 센다. 다른 계정이 쓴 같은 제목의 댓글은 후보가 아니다. 그 기준으로도 후보가 여러 개이거나 SHA가 다를 때는 멈추고 확인·재리뷰한다.
 - 기존 댓글의 `승인`·`승인 가능`은 PASS 후보, `수정 후 승인 권장`·`수정 필요`는 FAIL로 읽되 위 조건을 동일하게 확인한다. 과거 기계용 블록만으로 통과시키지 않는다. 본문에 판단 근거가 없으면 새로 리뷰한다.
 - 댓글 갱신 시 기존 제목 접두사·댓글 ID·히스토리는 보존한다. 과거 기계용 블록은 제거하고 본문 판정으로 통일한다. 형식 변경만으로 리뷰 SHA·시각·판정을 새로 만들지 않는다.
 - PASS여도 실제 approve·merge는 사람이 한다. submit의 Draft 해제는 별도의 현재 SHA·CI·충돌 조건을 만족해야 한다.
